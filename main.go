@@ -17,6 +17,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/unrolled/secure"
 	"go.icco.me/foods/internal/foodapi"
 	"go.icco.me/foods/internal/oauth"
 	"go.icco.me/foods/internal/service"
@@ -36,6 +37,9 @@ const serviceName = "foods"
 
 // version is set at build time.
 var version = "dev"
+
+// csp allows nothing because every route returns plain text, JSON or a redirect.
+const csp = "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 type config struct {
 	DatabaseURL   string
@@ -171,6 +175,7 @@ func newHandler(ctx context.Context, cfg *config, db *gorm.DB, up oauth.Upstream
 
 	r := chi.NewRouter()
 	r.Use(logging.Middleware(log.Desugar()))
+	r.Use(secure.New(secure.Options{ContentSecurityPolicy: csp}).Handler)
 	r.Get("/", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		fmt.Fprintf(w, "foods: a food tracking MCP server. Add %s/mcp as a custom connector.\n", cfg.BaseURL)
