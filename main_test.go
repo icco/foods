@@ -98,3 +98,22 @@ func send(t *testing.T, method, u, body string) (int, http.Header, []byte) {
 	}
 	return res.StatusCode, res.Header, b
 }
+
+// TestContentSecurityPolicy asserts every route sends the locked-down CSP and no HSTS.
+func TestContentSecurityPolicy(t *testing.T) {
+	c, _ := loadConfig(env(full()))
+	h, err := newHandler(t.Context(), c, testdb.Open(t), noUpstream{}, foodapi.New("k"), zap.NewNop().Sugar())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/", "/healthz", "/.well-known/oauth-authorization-server", "/mcp"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "https://foods.example.com"+path, nil))
+		if got := rec.Header().Get("Content-Security-Policy"); got != csp {
+			t.Errorf("%s: Content-Security-Policy = %q, want %q", path, got, csp)
+		}
+		if got := rec.Header().Get("Strict-Transport-Security"); got != "" {
+			t.Errorf("%s: Strict-Transport-Security = %q, want empty", path, got)
+		}
+	}
+}
