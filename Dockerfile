@@ -8,7 +8,7 @@ RUN go mod download
 COPY . .
 RUN CGO_ENABLED=0 GOOS=linux go build -o foods .
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 LABEL org.opencontainers.image.source=https://github.com/icco/foods
 LABEL org.opencontainers.image.description="A food tracking MCP server for Gemini and other assistants."
